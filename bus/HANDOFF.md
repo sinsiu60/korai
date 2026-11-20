@@ -1,6 +1,6 @@
 # 인계 문서 — 현태의 시골버스 (claude.ai → Claude Code)
 
-> 마지막 갱신: 2026-11-20 · claude.ai 대화에서 작성
+> 마지막 갱신: 2026-11-20 · Claude Code (2단계 완료)
 > 이 문서는 단계가 끝날 때마다 Claude Code가 "1. 현재 상태"와 "3. 결정 기록"을 갱신한다.
 
 ---
@@ -11,16 +11,27 @@
 |---|---|
 | HTML 버전 | 완성 · 배포됨 (`index.html`, 커밋 `cb00217`) |
 | Unity 이전 1단계 (HTML 분석) | **완료** — `docs/01-html-analysis.md` (커밋 `3f441f9`) |
-| 사용자 OK | **아직 안 받음** — 1단계 결과 확인 대기 중 |
-| 2단계 (Unity 프로젝트 세팅) | 시작 전 |
+| 1단계 사용자 OK | 받음 (2026-11-20) |
+| 2단계 (Unity 프로젝트 세팅) | **완료** — 저장소 `sinsiu60/hyuntae-bus-unity` (비공개), 커밋 `16b87d4`. **사용자 OK 대기 중** |
+| 3단계 (버스 주행 이전) | 시작 전 |
+
+### Unity 프로젝트 요약 (2단계 결과)
+
+| 항목 | 값 |
+|---|---|
+| 위치 | `C:\Users\siwoo\hyuntae-bus-unity` (korai 옆), GitHub `sinsiu60/hyuntae-bus-unity` (private, Git LFS) |
+| Unity | **6000.3.29f1 (6.3 LTS)** — 에디터 `Z:\unity\Unity Hub\6000.3.29f1\Editor\Unity.exe` (C 드라이브 공간 부족으로 Z:에 설치) |
+| 패키지 | URP 17.3.0, Input System 1.20.1, Splines 2.9.2, uGUI 2.0.0, Test Framework 1.6.0 |
+| 씬 | Boot(시우 공방 로고) → MainMenu → Management(본사 4탭) → Drive(빈 테스트 씬 + 일시정지) |
+| 입력 | `Settings/Input/BusControls.inputactions` (프로젝트 전체 액션, Drive/Menu 맵) — HTML 키 배치 그대로 |
+| FFB 안전 정지 훅 | `GameServices.SafeStopRequested` — 일시정지·씬 이동·포커스 잃음·종료 때 발생. 5단계 FFB가 구독할 것 |
+| 자동 생성 도구 | 메뉴 `Hyuntae/Setup/1·2`, `Hyuntae/Build/Windows (exe)`. batchmode: `ProjectSetup.RunStep1` → `RunStep2` |
+| 검증 | batchmode 컴파일 오류 0, EditMode 테스트 7/7 통과, Windows 빌드 성공(102 MB), 빌드 exe 헤드리스 실행 시 Boot→MainMenu 로드 확인 |
 
 ### 바로 다음에 할 일
 
-1. 사용자에게 1단계 문서(`docs/01-html-analysis.md`)를 확인했는지, OK인지 묻는다. 고칠 점이 있으면 문서를 고치고 커밋.
-2. OK를 받으면 2단계 전에 아래 두 가지를 확인한다 (claude.ai에서 사용자에게 이미 물어본 질문, 답은 아직 없음):
-   - Unity 프로젝트용 **새 저장소 이름** (제안: `hyuntae-bus-unity`) — korai와 분리 권장 (용량, Library/Temp 제외용 `.gitignore`, 필요하면 Git LFS)
-   - PC에 설치된 **Unity 버전** — 없으면 최신 Unity 6 LTS 정확한 버전을 공식 자료로 확인해서 안내
-3. 2단계 진행: Unity 6 LTS + URP + 새 Input System, 폴더 구조와 씬(메인메뉴 / 운행 / 경영) 제안 → 사용자 확인 → 생성. 패키지 버전은 확인 후 고정.
+1. 사용자가 Unity Hub로 프로젝트를 열어 2단계를 확인 → OK 받기.
+2. OK 받으면 3단계: 버스 주행 이전 (WheelCollider vs 커스텀 물리를 근거와 함께 결정, `BusSpec` SO 4종, 자동 변속 + H패턴 모드, 운전석 카메라·계기판·좌우 미러·문·정차 판정).
 
 ---
 
@@ -65,6 +76,23 @@
 - HTML 물리는 운동학 자전거 모델(질량·경사·노면 없음) → Unity에서는 다시 짜야 함. 변속·제동 수식과 수치는 재사용.
 - HTML 화면 핸들은 최대 ±249°라 900° 휠과 1:1 불가 → 핸들 각도와 앞바퀴 각도를 조향비로 분리해야 함 (900° 기준 약 12.7:1이면 앞바퀴 ±35°).
 
+### 2단계에서 정한 것 (2026-11-20)
+
+| 질문 | 결정 |
+|---|---|
+| 저장소 이름 | `hyuntae-bus-unity`, korai 옆 폴더, GitHub **비공개** |
+| Unity 버전 | PC에 6.6(6000.6.5f1, Supported — LTS 아님)만 있었음 → 공식 릴리스 API로 최신 LTS 확인 → **6000.3.29f1 (6.3 LTS, 2027-12까지 지원)** 설치. 6.0 LTS는 2026-10 지원 종료라 제외, 6.7 LTS는 아직 미출시 |
+| 폴더·씬 구성 | 제안안 그대로 승인. 요청한 3씬(메인메뉴/운행/경영)에 **Boot 씬 추가** (로고 + FFB 안전 정지를 한 곳에) |
+| 한글 폰트 | Noto Sans KR Regular (notofonts/noto-cjk SubsetOTF, OFL 1.1) |
+
+### 2단계 작업 중 알게 된 것
+
+| 문제 | 교훈 |
+|---|---|
+| Unity Hub가 설치 실패(디스크 부족, 오류 코드 2)인데도 "설치 완료"로 표시 | 설치 확인은 Hub 표시가 아니라 폴더 크기·`PlaybackEngines`·Hub 로그(`%APPDATA%\UnityHub\logs\info-log.json`)로 |
+| batchmode에서 `AssetDatabase.ImportPackage`가 끝나기 전에 `-quit`로 종료됨 | TMP Essential Resources는 `.unitypackage`(tar.gz)를 직접 풀어 넣었다 (GUID 유지) |
+| 설치 경로 | 에디터는 `Z:\unity\Unity Hub\` (Hub 설정의 설치 위치) |
+
 ---
 
 ## 4. HTML 버전에서 겪은 문제와 교훈 (Unity에서 같은 실수 방지)
@@ -87,5 +115,6 @@
 |---|---|
 | HTML 버전 (claude.ai 아티팩트) | https://claude.ai/artifact/Mtn7tBus75U9D2czJCFhN8 |
 | 저장소 | https://github.com/sinsiu60/korai (`bus/` 폴더) |
+| Unity 저장소 | https://github.com/sinsiu60/hyuntae-bus-unity (비공개) |
 | 원본 지시서 | `docs/00-spec.md` |
 | 1단계 분석 | `docs/01-html-analysis.md` |
