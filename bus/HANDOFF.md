@@ -1,6 +1,6 @@
 # 인계 문서 — 현태의 시골버스 (claude.ai → Claude Code)
 
-> 마지막 갱신: 2026-11-21 · Claude Code (2단계 + 키 배치 화면 추가)
+> 마지막 갱신: 2026-11-29 · Claude Code (키 홀드 판정 + 3단계 버스 주행)
 > 이 문서는 단계가 끝날 때마다 Claude Code가 "1. 현재 상태"와 "3. 결정 기록"을 갱신한다.
 
 ---
@@ -12,9 +12,12 @@
 | HTML 버전 | 완성 · 배포됨 (`index.html`, 커밋 `cb00217`) |
 | Unity 이전 1단계 (HTML 분석) | **완료** — `docs/01-html-analysis.md` (커밋 `3f441f9`) |
 | 1단계 사용자 OK | 받음 (2026-11-20) |
-| 2단계 (Unity 프로젝트 세팅) | **완료** — 저장소 `sinsiu60/hyuntae-bus-unity` (비공개), 커밋 `16b87d4`. **사용자 OK 대기 중** |
-| 2단계 추가 작업: 키 배치 화면 | **완료** — 사용자 요청(휠 자동 배치 안 됨), Unity 커밋 `5734403`. **사용자 휠 테스트 대기 중** |
-| 3단계 (버스 주행 이전) | 시작 전 |
+| 2단계 (Unity 프로젝트 세팅) | **완료** — 저장소 `sinsiu60/hyuntae-bus-unity` (비공개), 커밋 `16b87d4` |
+| 2단계 추가 작업: 키 배치 화면 | **완료** — Unity 커밋 `5734403` |
+| 2단계 사용자 OK | 받음 (2026-11-29, "키 홀드 판정 넣고 다음으로") |
+| 키 배치: 길게 누르기(홀드) 판정 | **완료** — Unity 커밋 `1b60a4a` |
+| 3단계 (버스 주행 이전) | **완료** — `docs/03-bus-driving.md`. **사용자 OK 대기 중** |
+| 4단계 (시골 읍내 맵) | 시작 전 — 맵 설계도를 먼저 보여 주고 OK 받기 |
 
 ### Unity 프로젝트 요약 (2단계 결과)
 
@@ -23,17 +26,20 @@
 | 위치 | `C:\Users\siwoo\hyuntae-bus-unity` (korai 옆), GitHub `sinsiu60/hyuntae-bus-unity` (private, Git LFS) |
 | Unity | **6000.3.29f1 (6.3 LTS)** — 에디터 `Z:\unity\Unity Hub\6000.3.29f1\Editor\Unity.exe` (C 드라이브 공간 부족으로 Z:에 설치) |
 | 패키지 | URP 17.3.0, Input System 1.20.1, Splines 2.9.2, uGUI 2.0.0, Test Framework 1.6.0 |
-| 씬 | Boot(시우 공방 로고) → MainMenu → Management(본사 4탭) → Drive(빈 테스트 씬 + 일시정지) |
+| 씬 | Boot(시우 공방 로고) → MainMenu → Management(본사 4탭) → Drive(시험 주행로 + 버스 + HUD + 일시정지) |
+| 어셈블리 | Core / Input / Vehicle(버스·카메라·정차) / UI / Editor / Tests.EditMode / Tests.PlayMode |
+| 주행 수치 | `Settings/Buses/*.asset`(BusSpec 4종), `Settings/Vehicle/`(VehicleTuning·DriveCameraSettings·StopSettings). 운전 방식(변속·클러치·시험 버스)은 `persistentDataPath/drive.json` |
 | 입력 | `Settings/Input/BusControls.inputactions` (프로젝트 전체 액션, Drive/Menu 맵) — HTML 키 배치 그대로 |
 | FFB 안전 정지 훅 | `GameServices.SafeStopRequested` — 일시정지·씬 이동·포커스 잃음·종료 때 발생. 5단계 FFB가 구독할 것 |
-| 자동 생성 도구 | 메뉴 `Hyuntae/Setup/1·2`, `Hyuntae/Build/Windows (exe)`. batchmode: `ProjectSetup.RunStep1` → `RunStep2` |
+| 자동 생성 도구 | 메뉴 `Hyuntae/Setup/1·2·3`, `Hyuntae/Build/Windows (exe)`. batchmode: `ProjectSetup.RunStep1` → `RunStep2` → `RunStep3`(Drive 씬·주행 에셋, 이미 있는 수치 에셋은 덮어쓰지 않음) |
 | 키 배치 | 타이틀 → 설정 → 키 배치. 칸 3개(키보드/패드/휠). 휠 칸: 핸들 방향·페달 범위 자동 보정. 저장 `persistentDataPath/controls.json`. 수치 `Settings/Input/RebindSettings.asset` |
-| 검증 | batchmode 컴파일 오류 0, EditMode 테스트 15/15 통과 (키 배치 후), Windows 빌드 성공(102 MB), 빌드 exe 헤드리스 실행 시 Boot→MainMenu 로드 확인 |
+| 검증 | batchmode 컴파일 오류·경고 0, EditMode 32/32, PlayMode 1/1 (3단계 후). Windows 빌드는 2단계 때만 해 봄(102 MB) |
+| batchmode 검증 방법 | 사용자가 에디터를 열어 두면 프로젝트가 잠김 → `Z:\unity\verify\hyuntae-bus-unity`에 사본(robocopy, Library 포함)을 만들어 거기서 컴파일·테스트. 생성된 에셋·.meta는 새 파일만 원본으로 복사 |
 
 ### 바로 다음에 할 일
 
-1. 사용자가 Unity Hub로 프로젝트를 열어 2단계 + 키 배치 화면을 MOZA 휠·페달·TH8S로 확인 → OK 받기. (휠이 '연결된 장치'에 안 보이면 HID 인식 문제 → 그때 조사)
-2. OK 받으면 3단계: 버스 주행 이전 (WheelCollider vs 커스텀 물리를 근거와 함께 결정, `BusSpec` SO 4종, 자동 변속 + H패턴 모드, 운전석 카메라·계기판·좌우 미러·문·정차 판정).
+1. 사용자가 Drive 씬(또는 Boot부터)으로 시험 주행 → 3단계 OK 받기. 확인 못 한 것: 화면 모양(미러 방향·핸들 기울기·버스 겉모습), 휠·TH8S 실제 운전, 60fps, 운전 느낌.
+2. OK 받으면 4단계: **맵 설계도(도로 배치·노선·정류장 12~15곳)를 먼저 보여 주고** OK 받은 뒤 Splines 기반 읍내 제작.
 
 ---
 
@@ -99,6 +105,39 @@
 | 추가 액션 | `Drive/Clutch`(축), `Drive/Gear1~7`(H패턴용, 후진은 `GearReverse`) — 3단계 수동 변속에서 사용 |
 | 확인 출처 | Input System 1.20.1 패키지 소스(`Library/PackageCache`): `HIDSupport.cs`(Joystick·Gamepad·MultiAxis 기본 지원), `HID.cs`(레이아웃 이름·정규화), `NormalizeProcessor.cs`, `InputActionMap.cs`(덮어쓰기 JSON에 processors 포함), `InputActionRebindingExtensions.cs` |
 
+### 키 배치: 길게 누르기(홀드) 판정 (2026-11-29)
+
+| 항목 | 결정·사실 |
+|---|---|
+| 요청 | "키 홀드도 감지해서 홀드 판정도 넣어 주고 다음으로" |
+| 동작 | 키 배치 때 버튼을 `RebindSettings.holdSeconds`(0.6초) 이상 누르고 있으면 그 칸 = "길게"(Hold 상호작용). 같은 맵에 같은 버튼의 길게 바인딩이 있으면 보통 바인딩은 자동으로 "짧게"(Tap) → 한 버튼에 짧게/길게 두 기능 |
+| 게임 쪽 | 버튼은 `WasPerformedThisFrame`으로 읽는다 (`BusInput.WasPressed`). `WasPressedThisFrame`은 상호작용을 무시함 |
+| 감지 안 함 | 축, 경적, H패턴 1~7단, 후진 (계속 누르고 있는 조작) |
+| 바꾼 것 | 재할당 때 이벤트 억제(`WithMatchingEventsBeingSuppressed`)를 뺐다 — 억제하면 장치 상태가 갱신되지 않아 누른 시간을 잴 수 없음. 기다리는 동안 메뉴·게임 맵을 꺼 두므로 입력이 새지 않음 |
+| 확인 출처 | Input System 1.20.1 소스: `InputAction.cs`(WasPressedThisFrame 주석), `InputActionRebindingExtensions.cs`(억제 = `eventPtr.handled`), `InputActionMap.cs`(덮어쓰기 JSON에 interactions 저장), `HoldInteraction.cs`·`TapInteraction.cs` |
+
+### 3단계에서 정한 것 (2026-11-29)
+
+| 질문 | 결정 |
+|---|---|
+| WheelCollider vs 커스텀 | **커스텀 레이캐스트 바퀴 + Rigidbody**. 이유: HTML 가속 수식을 힘으로 그대로 재사용, 언덕 정차, FFB용 바퀴 힘·노면을 직접 가짐 (`docs/03-bus-driving.md` 1절) |
+| 질량 (HTML에 없음, 추정치) | 현태 1호 9.5t, 꼬마 2호 6t, 저상 3호 11t, 번개 4호 12.5t. 승객 65kg/명. HTML 가속도는 "빈 차 기준"으로 봄 → 만차면 느려짐 |
+| 조향비 | 900° 휠 기준 12.7 → 앞바퀴 ±35.5° (HTML 최대각). 휠은 속도 감응 없이 1:1, 키보드·패드만 HTML 속도 감응 |
+| 수동 변속 | 시프터(휠 장치)로 넣은 단은 손을 빼면 N. 키보드·패드로 넣은 단은 유지. 전기버스는 수동 없음 |
+| 클러치 | 기본 자동 클러치. "클러치 페달"은 일시정지 메뉴에서 고름. 페달이 배치돼 있지 않으면 자동으로 되돌림 |
+| 맵 | 3단계는 시험 주행로(직선·턱·비포장·시멘트·커브·언덕·정류장 3곳·벽). 4단계 읍내로 교체 |
+| 소리 | 3단계 범위 밖 — 아직 없음 |
+
+### 3단계 작업 중 알게 된 것
+
+| 문제 | 교훈 |
+|---|---|
+| 에디터 코드에서 에셋을 만든 뒤 `NewScene`을 부르면 씬의 ScriptableObject 참조가 비어서 저장됨 (머티리얼은 멀쩡) | 새 씬을 먼저 열고, 에셋은 만든 뒤 경로로 다시 읽어서 연결 |
+| 실행 중 프리미티브 콜라이더를 `Destroy`로 지우면 프레임 끝까지 남아 버스 Rigidbody에 붙음 (Quad 메시 콜라이더 오류) | `DestroyImmediate` |
+| batchmode PlayMode 테스트에서 가상 키보드 입력이 안 먹음 | 창 포커스가 없어서. 테스트에서 `InputSystem.settings.backgroundBehavior = IgnoreFocus` |
+| InputTestFixture를 쓰는 테스트가 먼저 돌면 `InputSystem.actions`가 비어 다른 테스트가 실패 | 필요한 테스트에서 프로젝트 액션 에셋을 다시 넣어 줌 |
+| 바인딩 덮어쓰기 JSON은 바인딩 id로 찾음 | 다른 에셋 사본에 불러오려면 `FromJson(ToJson())`로 id를 유지 |
+
 ### 2단계 작업 중 알게 된 것
 
 | 문제 | 교훈 |
@@ -133,3 +172,4 @@
 | Unity 저장소 | https://github.com/sinsiu60/hyuntae-bus-unity (비공개) |
 | 원본 지시서 | `docs/00-spec.md` |
 | 1단계 분석 | `docs/01-html-analysis.md` |
+| 3단계 결과 | `docs/03-bus-driving.md` |
