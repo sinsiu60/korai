@@ -128,10 +128,27 @@
 | 맵 | 3단계는 시험 주행로(직선·턱·비포장·시멘트·커브·언덕·정류장 3곳·벽). 4단계 읍내로 교체 |
 | 소리 | 3단계 범위 밖 — 아직 없음 |
 
+### 3단계 피드백: 휠 데드존 (2026-11-29, Unity `ce4c287`)
+
+- 사용자: "휠 데드존이 너무 큼, 1800°로 씀" → 회전각을 조절할 수 있게 해 달라.
+- 원인 둘:
+  - Input System은 HID 축(휠 X축 포함)에 `axisDeadzone`을 붙이고, 기본 min이 0.125다. 1800° 휠이면 가운데 ±112°에서 입력이 안 들어온다. 출처: Input System 1.20.1 `HID.cs`, `AxisDeadzoneProcessor.cs`.
+  - 회전각을 900°로 고정해 둬서 1800° 휠은 절반만 반영됐다.
+- 고친 것:
+  - 프로젝트 입력 설정 에셋 `Settings/Input/InputSystem.inputsettings.asset`의 기본 데드존을 0으로. 게임패드 스틱(둘러보기·메뉴)에는 바인딩에 `stickDeadzone`을 따로 적었다.
+  - 일시정지 메뉴 −/+ 두 줄:
+    - **휠 회전각**: 180~2880°, 90° 단위.
+    - **앞바퀴 끝까지 핸들 각도**: 작게 하면 더 예민해진다. 회전각 절반을 넘지 않는다.
+  - 두 값은 drive.json에 저장된다. 단위·범위는 VehicleTuning에서 정한다.
+  - 휠 조향 감지 임계값: 2% → 0.2%.
+  - HUD에 조향 입력 원값을 보여 준다.
+- 사용자 장비 기준: 회전각은 Pit House와 같은 1800°로 맞춘다.
+
 ### 3단계 작업 중 알게 된 것
 
 | 문제 | 교훈 |
 |---|---|
+| batchmode `-nographics`로 PlayMode를 돌리면 미러 RenderTexture 생성이 실패해 테스트가 실패 | PlayMode 테스트는 `-nographics` 없이 실행 |
 | 에디터 코드에서 에셋을 만든 뒤 `NewScene`을 부르면 씬의 ScriptableObject 참조가 비어서 저장됨 (머티리얼은 멀쩡) | 새 씬을 먼저 열고, 에셋은 만든 뒤 경로로 다시 읽어서 연결 |
 | 실행 중 프리미티브 콜라이더를 `Destroy`로 지우면 프레임 끝까지 남아 버스 Rigidbody에 붙음 (Quad 메시 콜라이더 오류) | `DestroyImmediate` |
 | batchmode PlayMode 테스트에서 가상 키보드 입력이 안 먹음 | 창 포커스가 없어서. 테스트에서 `InputSystem.settings.backgroundBehavior = IgnoreFocus` |
