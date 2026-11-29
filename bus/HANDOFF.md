@@ -1,6 +1,6 @@
 # 인계 문서 — 현태의 시골버스 (claude.ai → Claude Code)
 
-> 마지막 갱신: 2026-11-29 · Claude Code (키 홀드 판정 + 3단계 버스 주행)
+> 마지막 갱신: 2026-11-29 · Claude Code (4단계 읍내 맵)
 > 이 문서는 단계가 끝날 때마다 Claude Code가 "1. 현재 상태"와 "3. 결정 기록"을 갱신한다.
 
 ---
@@ -16,8 +16,9 @@
 | 2단계 추가 작업: 키 배치 화면 | **완료** — Unity 커밋 `5734403` |
 | 2단계 사용자 OK | 받음 (2026-11-29, "키 홀드 판정 넣고 다음으로") |
 | 키 배치: 길게 누르기(홀드) 판정 | **완료** — Unity 커밋 `1b60a4a` |
-| 3단계 (버스 주행 이전) | **완료** — `docs/03-bus-driving.md`. **사용자 OK 대기 중** |
-| 4단계 (시골 읍내 맵) | 시작 전 — 맵 설계도를 먼저 보여 주고 OK 받기 |
+| 3단계 (버스 주행 이전) | **완료** — `docs/03-bus-driving.md`. 사용자 OK 받음 (휠 데드존 수정 후 "테스트 완료") |
+| 4단계 설계도 | `docs/04-map-design.md` — 사용자 승인 ("철도 건널목도 넣되 길을 망가뜨리지 않는 선에서, 바로 진행") |
+| 4단계 (시골 읍내 맵) | **완료** — `docs/04-town-map.md`, Unity 커밋 `9a4ee71`. **사용자 OK 대기 중** |
 
 ### Unity 프로젝트 요약 (2단계 결과)
 
@@ -26,20 +27,21 @@
 | 위치 | `C:\Users\siwoo\hyuntae-bus-unity` (korai 옆), GitHub `sinsiu60/hyuntae-bus-unity` (private, Git LFS) |
 | Unity | **6000.3.29f1 (6.3 LTS)** — 에디터 `Z:\unity\Unity Hub\6000.3.29f1\Editor\Unity.exe` (C 드라이브 공간 부족으로 Z:에 설치) |
 | 패키지 | URP 17.3.0, Input System 1.20.1, Splines 2.9.2, uGUI 2.0.0, Test Framework 1.6.0 |
-| 씬 | Boot(시우 공방 로고) → MainMenu → Management(본사 4탭) → Drive(시험 주행로 + 버스 + HUD + 일시정지) |
-| 어셈블리 | Core / Input / Vehicle(버스·카메라·정차) / UI / Editor / Tests.EditMode / Tests.PlayMode |
+| 씬 | Boot(시우 공방 로고) → MainMenu → Management(본사 4탭) → Drive(**구불군 읍내 맵** + 버스 + HUD + 일시정지). TestTrack(3단계 시험 주행로, 빌드 밖) |
+| 어셈블리 | Core / Input / Vehicle(버스·카메라·정차) / **World(도로·지형·신호·철도·AI 차량·노선 운행·규칙)** / UI / Editor / Tests.EditMode / Tests.PlayMode |
 | 주행 수치 | `Settings/Buses/*.asset`(BusSpec 4종), `Settings/Vehicle/`(VehicleTuning·DriveCameraSettings·StopSettings). 운전 방식(변속·클러치·시험 버스)은 `persistentDataPath/drive.json` |
 | 입력 | `Settings/Input/BusControls.inputactions` (프로젝트 전체 액션, Drive/Menu 맵) — HTML 키 배치 그대로 |
 | FFB 안전 정지 훅 | `GameServices.SafeStopRequested` — 일시정지·씬 이동·포커스 잃음·종료 때 발생. 5단계 FFB가 구독할 것 |
-| 자동 생성 도구 | 메뉴 `Hyuntae/Setup/1·2·3`, `Hyuntae/Build/Windows (exe)`. batchmode: `ProjectSetup.RunStep1` → `RunStep2` → `RunStep3`(Drive 씬·주행 에셋, 이미 있는 수치 에셋은 덮어쓰지 않음) |
+| 자동 생성 도구 | 메뉴 `Hyuntae/Setup/1·2·3·4`, `Hyuntae/맵/미리보기 사진 찍기`, `Hyuntae/Build/Windows (exe)`. batchmode: `ProjectSetup.RunStep1` → `RunStep2` → `RunStep3`(TestTrack) → `RunStep4`(읍내 맵 Drive 씬 + TestTrack). 이미 있는 설정 에셋은 덮어쓰지 않음 |
+| 맵 수치 | `Settings/World/`(WorldSettings·SignalSettings·RailSettings·TrafficSettings·RouteRunSettings·PassengerKinds, `Roads/` 도로 종류 10개), `Settings/Routes/`(노선 5개) |
 | 키 배치 | 타이틀 → 설정 → 키 배치. 칸 3개(키보드/패드/휠). 휠 칸: 핸들 방향·페달 범위 자동 보정. 저장 `persistentDataPath/controls.json`. 수치 `Settings/Input/RebindSettings.asset` |
-| 검증 | batchmode 컴파일 오류·경고 0, EditMode 32/32, PlayMode 1/1 (3단계 후). Windows 빌드는 2단계 때만 해 봄(102 MB) |
+| 검증 | batchmode 컴파일 오류·경고 0, EditMode 39/39, PlayMode 5/5 (4단계 후). Windows 빌드는 2단계 때만 해 봄(102 MB) |
 | batchmode 검증 방법 | 사용자가 에디터를 열어 두면 프로젝트가 잠김 → `Z:\unity\verify\hyuntae-bus-unity`에 사본(robocopy, Library 포함)을 만들어 거기서 컴파일·테스트. 생성된 에셋·.meta는 새 파일만 원본으로 복사 |
 
 ### 바로 다음에 할 일
 
-1. 사용자가 Drive 씬(또는 Boot부터)으로 시험 주행 → 3단계 OK 받기. 확인 못 한 것: 화면 모양(미러 방향·핸들 기울기·버스 겉모습), 휠·TH8S 실제 운전, 60fps, 운전 느낌.
-2. OK 받으면 4단계: **맵 설계도(도로 배치·노선·정류장 12~15곳)를 먼저 보여 주고** OK 받은 뒤 Splines 기반 읍내 제작.
+1. 사용자가 Drive 씬으로 읍내 맵을 운행해 보고 4단계 OK 받기. 확인 못 한 것: 60fps, 휠로 실제 한 바퀴, 산길 경사 체감, AI 차량 장시간 교착, 밤 화면. (`docs/04-town-map.md` 7절)
+2. OK 받으면 5단계 (FFB·휠): 노면 태그(아스팔트/시멘트/비포장/과속방지턱/풀)와 `Wheel.LateralForce`, `GameServices.SafeStopRequested`가 이미 있음. 비(우천)는 5단계 노면 진동과 같이 검토.
 
 ---
 
@@ -144,6 +146,26 @@
   - HUD에 조향 입력 원값을 보여 준다.
 - 사용자 장비 기준: 회전각은 Pit House와 같은 1800°로 맞춘다.
 
+### 4단계에서 정한 것 (2026-11-29)
+
+| 항목 | 결정·사실 |
+|---|---|
+| 철도 건널목 | 사용자: "넣되 저 길을 굳이 망가뜨리지 않는 선에서". 서쪽 국도를 끊지 않고 도로의 `railCrossings` 지점만 시멘트 판 + 레일을 도로면 높이로. 철길은 남북 직선, 양 끝 터널 |
+| 도로 방식 | Splines 컨테이너 하나 = 도로 하나 (`RoadSpline` + `RoadProfile`). 교차로는 따로 놓는 `Junction`(사거리/회차 광장)에 도로 끝을 붙임. 메시·지형은 저장하지 않고 열 때 만듦 (점 옮기면 0.6초 뒤 자동) |
+| 지형 | Unity Terrain 대신 메시 덩어리 (가볍고, 도로에 맞춰 깎고 메우기 쉬움) |
+| 1번 노선 방향 | 설계도와 정류장 7곳은 같고 도는 순서가 다름(①→⑦→⑤→②→③→④→⑥→①, 설계도는 ⑤ 뒤 학교길 먼저). ⑤농협 위치도 중앙로가 아니라 농협로. 사용자에게 보고하고 원하면 `TownMapBuilder.RoutePaths`의 A 순서만 바꾸면 됨 |
+| AI 차량 | 12대 (설계도 6~10대보다 조금 많음, `TrafficSettings`에서 조절). 산길·비포장·마을길은 안 다님 |
+| 비 | 아직 안 함 → 5단계 FFB 노면 진동과 같이 |
+
+### 4단계 작업 중 알게 된 것
+
+| 문제 | 교훈 |
+|---|---|
+| 교차로 없이 두 도로를 이으면 이음매 단면이 서로 달라 쐐기 틈 | 끝 방향을 평균해서 맞춤. **교차로 없는 이음매는 곧은 데에만** (60° 꺾인 데서 나누면 평균으로도 안 메워짐) |
+| 높이가 다른 두 길이 가까우면 지형 맞춤 영역이 겹쳐 아래 길이 묻힘 | 길 사이를 (도로 반폭 + flatMargin 9m) × 2 이상 띄울 것 |
+| 노선 길 검증 | 2m 간격으로 내려 쏴서 맞은 콜라이더의 `SurfaceTag`가 풀이면 실패 — 이 테스트가 위 문제를 다 찾음 |
+| batchmode에서 `WaitForEndOfFrame`·`ScreenCapture`가 안 됨 | 화면 확인은 캔버스를 ScreenSpaceCamera로 바꾸고 카메라를 RenderTexture에 렌더해서 PNG로 |
+
 ### 3단계 작업 중 알게 된 것
 
 | 문제 | 교훈 |
@@ -190,3 +212,4 @@
 | 원본 지시서 | `docs/00-spec.md` |
 | 1단계 분석 | `docs/01-html-analysis.md` |
 | 3단계 결과 | `docs/03-bus-driving.md` |
+| 4단계 설계도 / 결과 | `docs/04-map-design.md` / `docs/04-town-map.md` |
