@@ -1,6 +1,6 @@
 # 인계 문서 — 현태의 시골버스 (claude.ai → Claude Code)
 
-> 마지막 갱신: 2026-11-29 · Claude Code (4단계 읍내 맵)
+> 마지막 갱신: 2026-11-29 · Claude Code (5단계 휠·FFB)
 > 이 문서는 단계가 끝날 때마다 Claude Code가 "1. 현재 상태"와 "3. 결정 기록"을 갱신한다.
 
 ---
@@ -18,7 +18,8 @@
 | 키 배치: 길게 누르기(홀드) 판정 | **완료** — Unity 커밋 `1b60a4a` |
 | 3단계 (버스 주행 이전) | **완료** — `docs/03-bus-driving.md`. 사용자 OK 받음 (휠 데드존 수정 후 "테스트 완료") |
 | 4단계 설계도 | `docs/04-map-design.md` — 사용자 승인 ("철도 건널목도 넣되 길을 망가뜨리지 않는 선에서, 바로 진행") |
-| 4단계 (시골 읍내 맵) | **완료** — `docs/04-town-map.md`, Unity 커밋 `9a4ee71`. **사용자 OK 대기 중** |
+| 4단계 (시골 읍내 맵) | **완료** — `docs/04-town-map.md`, Unity 커밋 `9a4ee71`. 사용자 OK 받음 ("좋다 다음") |
+| 5단계 (휠 입력 + 포스피드백) | **완료** — `docs/05-wheel-ffb.md`. **사용자 OK 대기 중** (실제 힘 체감·방향 확인 필요) |
 
 ### Unity 프로젝트 요약 (2단계 결과)
 
@@ -28,20 +29,21 @@
 | Unity | **6000.3.29f1 (6.3 LTS)** — 에디터 `Z:\unity\Unity Hub\6000.3.29f1\Editor\Unity.exe` (C 드라이브 공간 부족으로 Z:에 설치) |
 | 패키지 | URP 17.3.0, Input System 1.20.1, Splines 2.9.2, uGUI 2.0.0, Test Framework 1.6.0 |
 | 씬 | Boot(시우 공방 로고) → MainMenu → Management(본사 4탭) → Drive(**구불군 읍내 맵** + 버스 + HUD + 일시정지). TestTrack(3단계 시험 주행로, 빌드 밖) |
-| 어셈블리 | Core / Input / Vehicle(버스·카메라·정차) / **World(도로·지형·신호·철도·AI 차량·노선 운행·규칙)** / UI / Editor / Tests.EditMode / Tests.PlayMode |
+| 어셈블리 | Core / Input / Vehicle(버스·카메라·정차) / World(도로·지형·신호·철도·AI 차량·노선 운행·규칙) / **Wheel(DirectInput FFB)** / UI / Editor / Tests.EditMode / Tests.PlayMode |
 | 주행 수치 | `Settings/Buses/*.asset`(BusSpec 4종), `Settings/Vehicle/`(VehicleTuning·DriveCameraSettings·StopSettings). 운전 방식(변속·클러치·시험 버스)은 `persistentDataPath/drive.json` |
 | 입력 | `Settings/Input/BusControls.inputactions` (프로젝트 전체 액션, Drive/Menu 맵) — HTML 키 배치 그대로 |
-| FFB 안전 정지 훅 | `GameServices.SafeStopRequested` — 일시정지·씬 이동·포커스 잃음·종료 때 발생. 5단계 FFB가 구독할 것 |
-| 자동 생성 도구 | 메뉴 `Hyuntae/Setup/1·2·3·4`, `Hyuntae/맵/미리보기 사진 찍기`, `Hyuntae/Build/Windows (exe)`. batchmode: `ProjectSetup.RunStep1` → `RunStep2` → `RunStep3`(TestTrack) → `RunStep4`(읍내 맵 Drive 씬 + TestTrack). 이미 있는 설정 에셋은 덮어쓰지 않음 |
+| FFB | `FfbService`(자동 생성)가 `GameServices.SafeStopRequested` 구독. DirectInput을 C#에서 직접 호출(`dinput8.dll`). 수치 `Settings/Input/Resources/WheelSettings.asset`, 사용자 값 `persistentDataPath/wheel.json`(세기·데드존·페달 커브) |
+| 자동 생성 도구 | 메뉴 `Hyuntae/Setup/1·2·3·4·5`, `Hyuntae/맵/미리보기 사진 찍기`, `Hyuntae/Build/Windows (exe)`. batchmode: `ProjectSetup.RunStep1` → `RunStep2` → `RunStep3`(TestTrack) → `RunStep4`(읍내 맵 Drive 씬 + TestTrack) → `RunStep5`(WheelSettings + MainMenu + RunStep4). 이미 있는 설정 에셋은 덮어쓰지 않음 |
 | 맵 수치 | `Settings/World/`(WorldSettings·SignalSettings·RailSettings·TrafficSettings·RouteRunSettings·PassengerKinds, `Roads/` 도로 종류 10개), `Settings/Routes/`(노선 5개) |
 | 키 배치 | 타이틀 → 설정 → 키 배치. 칸 3개(키보드/패드/휠). 휠 칸: 핸들 방향·페달 범위 자동 보정. 저장 `persistentDataPath/controls.json`. 수치 `Settings/Input/RebindSettings.asset` |
-| 검증 | batchmode 컴파일 오류·경고 0, EditMode 39/39, PlayMode 5/5 (4단계 후). Windows 빌드는 2단계 때만 해 봄(102 MB) |
+| 검증 | batchmode 컴파일 오류·경고 0, EditMode 53/53, PlayMode 8/8 (5단계 후). Windows 빌드는 2단계 때만 해 봄(102 MB) |
 | batchmode 검증 방법 | 사용자가 에디터를 열어 두면 프로젝트가 잠김 → `Z:\unity\verify\hyuntae-bus-unity`에 사본(robocopy, Library 포함)을 만들어 거기서 컴파일·테스트. 생성된 에셋·.meta는 새 파일만 원본으로 복사 |
 
 ### 바로 다음에 할 일
 
-1. 사용자가 Drive 씬으로 읍내 맵을 운행해 보고 4단계 OK 받기. 확인 못 한 것: 60fps, 휠로 실제 한 바퀴, 산길 경사 체감, AI 차량 장시간 교착, 밤 화면. (`docs/04-town-map.md` 7절)
-2. OK 받으면 5단계 (FFB·휠): 노면 태그(아스팔트/시멘트/비포장/과속방지턱/풀)와 `Wheel.LateralForce`, `GameServices.SafeStopRequested`가 이미 있음. 비(우천)는 5단계 노면 진동과 같이 검토.
+1. 사용자가 실제 R3로 FFB를 느껴 보고 5단계 OK 받기. 확인 못 한 것: 실제로 힘이 나가는 경로(Acquire·값 보내기), 힘 방향, 기본 세기 체감, Pit House와 함께 쓸 때 (`docs/05-wheel-ffb.md` 3절).
+2. OK 받으면 6단계 (경영 시스템 이전 + 저장/불러오기). "기사 고용"은 HTML에 없는 신규 기능 (1단계에서 확인).
+3. 4단계에서 미뤄 둔 비(우천)는 아직 안 함.
 
 ---
 
@@ -157,6 +159,26 @@
 | AI 차량 | 12대 (설계도 6~10대보다 조금 많음, `TrafficSettings`에서 조절). 산길·비포장·마을길은 안 다님 |
 | 비 | 아직 안 함 → 5단계 FFB 노면 진동과 같이 |
 
+### 5단계에서 정한 것 (2026-11-29)
+
+| 항목 | 결정·사실 |
+|---|---|
+| FFB 라이브러리 | Unity-DirectInput(MrTimcakes) 확인 결과: LGPL-3.0-only, 릴리스 없음, 마지막 커밋 2023-07-05, 사인 효과 없음, 에디터 크래시 이슈. 소스에서 창 훅 미해제·COM 미해제·사라진 메모리 읽기를 찾음 → **쓰지 않고** `dinput8.dll`을 C#에서 직접 호출 (출처: Wine `include/dinput.h`) |
+| 효과 구성 | 복원력 = 스프링(세기만 속도로 바꿈), 저속 = 댐퍼, 노면·아이들링 = 사인 2개, 충돌·턱·자갈·이음매 = 상수 힘 하나에 합침 |
+| 사용자 휠 | DirectInput 이름 "R3 Racing Wheel and Pedals", 종류 0x18(1STPERSON — DRIVING 0x16이 아님). 상수 힘·스프링·댐퍼·사인 지원 확인 (장치를 잡지 않고 효과를 만들어 봄) |
+| 회전각 설정 위치 | 일시정지 메뉴의 −/+ 두 줄 → "휠 · 페달 · 포스피드백" 화면으로 옮김 (타이틀에서도 열림) |
+| 페달 커브 적용 | 휠 쪽 장치에만. 패드 트리거는 그대로 |
+| 자동 테스트 | batchmode에서는 진짜 휠에 힘을 내지 않음 (꽂혀 있어도) |
+
+### 5단계 작업 중 알게 된 것
+
+| 문제 | 교훈 |
+|---|---|
+| `Get-PnpDevice`에 MOZA가 안 보였는데 DirectInput은 찾음 | 장치 확인은 DirectInput 열거로 할 것 |
+| `DIEFFECTINFOW`에 `CharSet.Unicode`를 빠뜨려 292바이트(원래 552) | 네이티브 구조체는 크기 테스트로 x64 헤더와 맞춰 볼 것 |
+| 실제 힘 없이 호출 확인 | 장치를 잡지(Acquire) 않으면 효과를 만들어도 장치에 내려가지 않는다 → batchmode에서도 안전하게 확인 가능 |
+| batchmode 화면 사진에서 파일 경로를 빈 문자열로 넘겨 드라이브 맨 위(Z:\)에 저장됨 | 사진 경로는 절대 경로로 |
+
 ### 4단계 작업 중 알게 된 것
 
 | 문제 | 교훈 |
@@ -213,3 +235,4 @@
 | 1단계 분석 | `docs/01-html-analysis.md` |
 | 3단계 결과 | `docs/03-bus-driving.md` |
 | 4단계 설계도 / 결과 | `docs/04-map-design.md` / `docs/04-town-map.md` |
+| 5단계 결과 | `docs/05-wheel-ffb.md` |
